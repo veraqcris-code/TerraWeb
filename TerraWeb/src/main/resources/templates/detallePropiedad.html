@@ -23,11 +23,9 @@
 <header class="site-header fixed-top">
   <div class="container d-flex align-items-center justify-content-between gap-4" style="max-width: 80rem; height: 5rem;">
     <a th:href="@{/inicio}" class="d-flex align-items-center gap-3 text-decoration-none">
-      <div class="d-flex align-items-center justify-content-center rounded" style="width: 2.5rem; height: 2.5rem; background: var(--surface-container-low); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 2px 4px rgba(0,0,0,.25);">
-        <span class="font-sora fw-bold" style="font-size: 14px; letter-spacing: 0.05em; color: var(--gold);">P&amp;D</span>
-      </div>
+      <img th:src="@{/images/logo-pd.png}" alt="" aria-hidden="true" style="height: 3.5rem; width: auto; object-fit: contain; flex-shrink: 0;">
       <div class="d-flex flex-column">
-        <span class="font-sora fw-bold text-white text-uppercase" style="font-size: 14px; letter-spacing: 0.05em;">P&amp;D Real Estate Group</span>
+        <span class="font-sora fw-bold text-white text-uppercase" style="font-size: 14px; letter-spacing: 0.05em;">P&amp;D Real Estate</span>
         <span class="text-uppercase" style="font-size: 10px; letter-spacing: 0.2em; color: var(--muted);">Design System</span>
       </div>
     </a>
@@ -335,9 +333,7 @@
       <div class="col-lg-5 d-flex flex-column justify-content-between gap-4">
         <div>
           <div class="d-flex align-items-center gap-3 mb-4">
-            <div class="d-flex align-items-center justify-content-center rounded-circle" style="width: 2.5rem; height: 2.5rem; background: var(--surface-container-high);">
-              <span class="font-sora fw-bold" style="font-size: 14px; letter-spacing: 0.08em; color: var(--gold);">P&amp;D</span>
-            </div>
+            <img th:src="@{/images/logo-pd.png}" alt="" aria-hidden="true" style="height: 3.5rem; width: auto; object-fit: contain; flex-shrink: 0;">
             <span class="font-sora" style="font-size: 24px; line-height: 30px; letter-spacing: -0.02em; font-weight: 600; color: var(--on-surface);">P&amp;D Real Estate</span>
           </div>
           <p class="mb-0" style="font-size: 14px; line-height: 24px; color: var(--text-dim); max-width: 28rem;">Te acompañamos a encontrar, vender o alquilar una propiedad en Piura y todo el Perú con asesoría cercana y transparente.</p>

@@ -1,5 +1,6 @@
 package com.inmobiliaria.proyecto.models;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -13,6 +14,8 @@ public class Agente {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(unique = true, length = 8)
+    private String dni;
     private String nombre;
     private String correo;
     private String cargo;
@@ -28,6 +31,14 @@ public class Agente {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+    /** Returns the agent's DNI. */
+    public String getDni() { return dni; }
+    /**
+     * Sets the agent's DNI.
+     *
+     * @param dni the eight-digit DNI
+     */
+    public void setDni(String dni) { this.dni = dni; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getCorreo() { return correo; }

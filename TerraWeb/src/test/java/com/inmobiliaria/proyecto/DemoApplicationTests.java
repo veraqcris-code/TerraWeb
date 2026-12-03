@@ -539,6 +539,8 @@ class DemoApplicationTests {
 						.param("moneda", "PEN")
 						.param("modalidad", "Venta")
 						.param("tipo", "CASA")
+						.param("habitaciones", "2")
+						.param("banos", "1")
 						.param("estado", "DISPONIBLE")
 						.param("publicada", "true"))
 				.andExpect(status().is3xxRedirection())
@@ -556,6 +558,8 @@ class DemoApplicationTests {
 						.param("moneda", "PEN")
 						.param("modalidad", "Venta")
 						.param("tipo", "CASA")
+						.param("habitaciones", "2")
+						.param("banos", "1")
 						.param("estado", "DISPONIBLE")
 						.param("publicada", "true"))
 				.andExpect(status().is3xxRedirection());
@@ -599,6 +603,8 @@ class DemoApplicationTests {
 						.param("moneda", "PEN")
 						.param("modalidad", "Venta")
 						.param("tipo", "CASA")
+						.param("habitaciones", "2")
+						.param("banos", "1")
 						.param("estado", "DISPONIBLE")
 						.param("publicada", "true")
 						.param("imagenesConservar", portada.getId().toString()))
@@ -620,11 +626,16 @@ class DemoApplicationTests {
 
 	@Test
 	void adminPuedeCrearEditarYEliminarAgente() throws Exception {
+		String identificadorAgente = UUID.randomUUID().toString();
+		String nombreAgente = "Agente CRUD " + identificadorAgente;
+		String correoAgente = "agente-crud-" + identificadorAgente + "@terraweb.local";
+		String dniAgente = String.format("%08d", Math.floorMod(UUID.randomUUID().hashCode(), 100_000_000));
 		mockMvc.perform(post("/admin/agentes")
 						.with(user("admin-test@terraweb.local").roles("ADMIN"))
 						.with(csrf())
-						.param("nombre", "Agente CRUD")
-						.param("correo", "agente-crud@terraweb.local")
+						.param("nombre", nombreAgente)
+						.param("dni", dniAgente)
+						.param("correo", correoAgente)
 						.param("cargo", "Asesor de prueba")
 						.param("especialidad", "Casas exclusivas y residencias")
 						.param("estado", "DISPONIBLE")
@@ -633,15 +644,16 @@ class DemoApplicationTests {
 				.andExpect(status().is3xxRedirection());
 
 		Agente creado = agenteRepository.findAll().stream()
-				.filter(agente -> "Agente CRUD".equals(agente.getNombre()))
+				.filter(agente -> nombreAgente.equals(agente.getNombre()))
 				.findFirst().orElseThrow();
-		org.junit.jupiter.api.Assertions.assertEquals("agente-crud@terraweb.local", creado.getCorreo());
+		org.junit.jupiter.api.Assertions.assertEquals(correoAgente, creado.getCorreo());
 		org.junit.jupiter.api.Assertions.assertEquals("Casas exclusivas y residencias", creado.getEspecialidad());
 		mockMvc.perform(post("/admin/agentes/{id}", creado.getId())
 						.with(user("admin-test@terraweb.local").roles("ADMIN"))
 						.with(csrf())
-						.param("nombre", "Agente CRUD editado")
-						.param("correo", "agente-crud@terraweb.local")
+						.param("nombre", "Agente CRUD editado " + identificadorAgente)
+						.param("dni", dniAgente)
+						.param("correo", correoAgente)
 						.param("cargo", "Asesor principal")
 						.param("especialidad", "Casas exclusivas y residencias")
 						.param("estado", "DISPONIBLE")

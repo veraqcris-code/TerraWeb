@@ -160,12 +160,12 @@
                         <div>
                             <label class="mb-1.5 block text-sm font-medium" for="habitaciones">Habitaciones</label>
                             <input class="w-full rounded-xl border border-white/10 bg-background px-4 py-3"
-                                id="habitaciones" type="number" min="0" th:field="*{habitaciones}">
+                                id="habitaciones" type="number" min="1" th:field="*{habitaciones}">
                         </div>
                         <div>
                             <label class="mb-1.5 block text-sm font-medium" for="banos">Baños</label>
                             <input class="w-full rounded-xl border border-white/10 bg-background px-4 py-3"
-                                id="banos" type="number" min="0" th:field="*{banos}">
+                                id="banos" type="number" min="1" th:field="*{banos}">
                         </div>
                         <div>
                             <label class="mb-1.5 block text-sm font-medium" for="cocheras">Cocheras</label>
@@ -175,7 +175,7 @@
                         <div>
                             <label class="mb-1.5 block text-sm font-medium" for="areaConstruida">Área construida (m²)</label>
                             <input class="w-full rounded-xl border border-white/10 bg-background px-4 py-3"
-                                id="areaConstruida" type="number" min="0.01" step="0.01" th:field="*{areaConstruida}">
+                                id="areaConstruida" type="number" min="0" step="0.01" th:field="*{areaConstruida}">
                         </div>
                         <div>
                             <label class="mb-1.5 block text-sm font-medium" for="areaTotal">Área total (m²)</label>
@@ -261,6 +261,36 @@
         </section>
     </main>
     <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const tipoPropiedad = document.getElementById("tipo");
+            const caracteristicas = [
+                { id: "habitaciones", min: "1" },
+                { id: "banos", min: "1" },
+                { id: "cocheras", min: "0" },
+                { id: "areaConstruida", min: "0" }
+            ];
+            const actualizarCamposTerreno = () => {
+                const tipoNormalizado = tipoPropiedad.value
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/\s+/g, "")
+                    .toUpperCase();
+                const esTerreno = tipoNormalizado === "TERRENO";
+                caracteristicas.forEach(({ id, min }) => {
+                    const campo = document.getElementById(id);
+                    campo.readOnly = esTerreno;
+                    campo.min = esTerreno ? "0" : min;
+                    campo.classList.toggle("cursor-not-allowed", esTerreno);
+                    campo.classList.toggle("opacity-50", esTerreno);
+                    if (esTerreno) {
+                        campo.value = "0";
+                    }
+                });
+            };
+            tipoPropiedad.addEventListener("change", actualizarCamposTerreno);
+            actualizarCamposTerreno();
+        });
+
         const refreshCover = () => {
             const cards = [...document.querySelectorAll(".guardar-imagen-checkbox")]
                 .map((checkbox) => checkbox.closest("article"));

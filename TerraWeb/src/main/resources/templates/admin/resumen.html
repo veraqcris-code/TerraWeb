@@ -53,8 +53,8 @@
         <div>
             <a class="mb-9 flex items-center gap-3 px-2 text-on-surface no-underline"
                 th:href="@{/admin}">
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-surface-container-high font-headline text-sm font-bold text-accent-gold"
-                    aria-hidden="true">PD</span>
+                <img class="h-12 w-auto shrink-0 object-contain" th:src="@{/images/logo-pd.png}"
+                    alt="" aria-hidden="true">
                 <span class="flex flex-col">
                     <span class="font-headline text-xs font-bold tracking-wide">P&amp;D REAL ESTATE</span>
                     <span class="mt-1 text-[10px] text-text-muted">Administración</span>
@@ -148,6 +148,7 @@
                     <span class="rounded-full bg-surface-container-high px-3 py-1 text-sm text-accent-gold"
                         th:text="${dashboard.solicitudesPendientes}">0</span>
                 </div>
+                <p id="attendRequestError" class="mb-3 text-sm text-error" role="alert" hidden></p>
                 <div class="space-y-3">
                     <article class="rounded-lg border border-white/10 bg-surface-container p-4"
                         th:each="solicitud : ${dashboard.solicitudesActivas}">
@@ -168,11 +169,15 @@
                                     </div>
                                 </div>
                             </div>
-                            <a class="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-gold px-3 py-2 text-xs font-semibold text-background hover:brightness-105"
-                                th:href="|mailto:${solicitud.correo}|">
+                            <button class="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-gold px-3 py-2 text-xs font-semibold text-background hover:brightness-105"
+                                type="button" data-attend-request
+                                th:data-solicitud-id="${solicitud.id}"
+                                th:data-nombre="${solicitud.nombre}"
+                                th:data-telefono="${solicitud.telefono}"
+                                th:data-titulo-propiedad="${solicitud.tituloPropiedad}">
                                 <span aria-hidden="true">→</span>
                                 Atender
-                            </a>
+                            </button>
                         </div>
                     </article>
                     <p class="rounded-lg bg-surface-container p-5 text-center text-sm text-on-surface-variant"
@@ -371,6 +376,60 @@
     <script>
         const summaryCsrfToken = document.querySelector('meta[name="_csrf"]').content;
         const summaryCsrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+        const attendRequestError = document.getElementById("attendRequestError");
+        document.querySelectorAll("[data-attend-request]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const digits = (button.dataset.telefono || "").replace(/\D/g, "");
+                const localPhone = digits.startsWith("51") ? digits.slice(2) : digits;
+                if (!/^9\d{8}$/.test(localPhone)) {
+                    window.location.assign("/admin/solicitudes");
+                    return;
+                }
+
+                attendRequestError.hidden = true;
+                attendRequestError.textContent = "";
+                // Reserve the new tab during the click so the browser does not block it after fetch.
+                const whatsappWindow = window.open("about:blank", "_blank");
+                if (!whatsappWindow) {
+                    attendRequestError.textContent = "Permite las ventanas emergentes para abrir WhatsApp.";
+                    attendRequestError.hidden = false;
+                    return;
+                }
+                whatsappWindow.opener = null;
+                button.disabled = true;
+                button.setAttribute("aria-busy", "true");
+
+                try {
+                    const response = await fetch(
+                        "/api/v1/admin/solicitudes/" + encodeURIComponent(button.dataset.solicitudId) + "/estado",
+                        {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Accept": "application/json",
+                                [summaryCsrfHeader]: summaryCsrfToken
+                            },
+                            body: JSON.stringify({estado: "VISITA_AGENDADA"})
+                        }
+                    );
+                    await TerraValidation.readResponse(response);
+
+                    const message = "Hola " + button.dataset.nombre
+                        + ", te saludamos de P&D Real Estate respecto a tu interés en la propiedad "
+                        + button.dataset.tituloPropiedad + ".";
+                    whatsappWindow.location.replace(
+                        "https://wa.me/51" + localPhone + "?text=" + encodeURIComponent(message)
+                    );
+                    window.location.reload();
+                } catch (error) {
+                    whatsappWindow.close();
+                    attendRequestError.textContent = error.message || "No se pudo actualizar la solicitud.";
+                    attendRequestError.hidden = false;
+                    button.disabled = false;
+                    button.removeAttribute("aria-busy");
+                }
+            });
+        });
         document.getElementById("openAgentModal").addEventListener("click", () => document.getElementById("agentModal").showModal());
         document.querySelectorAll("[data-close-modal]").forEach(button => button.addEventListener("click", () => {
             document.getElementById(button.dataset.closeModal).close();
