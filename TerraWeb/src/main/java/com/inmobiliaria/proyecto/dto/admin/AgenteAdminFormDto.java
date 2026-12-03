@@ -11,6 +11,9 @@ public class AgenteAdminFormDto {
     @Size(max = 120)
     private String nombre;
     @NotBlank
+    @Pattern(regexp = "^\\d{8}$", message = "El DNI debe tener exactamente 8 dígitos")
+    private String dni;
+    @NotBlank
     @Email
     @Size(max = 180)
     private String correo;
@@ -34,6 +37,14 @@ public class AgenteAdminFormDto {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+    /** Returns the agent's DNI. */
+    public String getDni() { return dni; }
+    /**
+     * Sets the agent's DNI.
+     *
+     * @param dni the eight-digit DNI
+     */
+    public void setDni(String dni) { this.dni = dni; }
     public String getCorreo() { return correo; }
     public void setCorreo(String correo) { this.correo = correo; }
     public String getCargo() { return cargo; }

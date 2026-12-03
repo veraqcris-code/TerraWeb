@@ -152,6 +152,22 @@ public class ApiExceptionHandler {
         }
     }
 
+    /**
+     * Convierte un DNI duplicado en un conflicto de API.
+     *
+     * @param excepcion conflicto de DNI
+     * @param response respuesta HTTP
+     */
+    @ExceptionHandler(DniEnUsoException.class)
+    public void dniEnUso(DniEnUsoException excepcion, HttpServletResponse response) {
+        try {
+            writeJsonError(response, HttpStatus.CONFLICT.value(), excepcion.getMessage(),
+                    Map.of("dni", excepcion.getMessage()));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @ExceptionHandler(ImagenInvalidaException.class)
     public void imagenInvalida(ImagenInvalidaException excepcion, HttpServletResponse response) {
         try {

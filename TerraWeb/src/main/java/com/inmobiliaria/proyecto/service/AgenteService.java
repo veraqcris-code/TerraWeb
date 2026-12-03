@@ -14,6 +14,7 @@ import com.inmobiliaria.proyecto.dto.agente.AgentePublicoDto;
 import com.inmobiliaria.proyecto.dto.agente.AgenteDto;
 import com.inmobiliaria.proyecto.dto.admin.AgenteAdminFormDto;
 import com.inmobiliaria.proyecto.exception.CorreoEnUsoException;
+import com.inmobiliaria.proyecto.exception.DniEnUsoException;
 import com.inmobiliaria.proyecto.exception.RecursoNoEncontradoException;
 import com.inmobiliaria.proyecto.models.Agente;
 import com.inmobiliaria.proyecto.mapper.PropiedadMapper;
@@ -98,6 +99,15 @@ public class AgenteService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró el agente " + id));
     }
 
+    /**
+     * Creates or updates an agent after checking email and DNI uniqueness.
+     *
+     * @param id the agent identifier to update, or {@code null} to create one
+     * @param datos the validated agent form data
+     * @return the persisted agent
+     * @throws CorreoEnUsoException if another agent uses the email
+     * @throws DniEnUsoException if another agent uses the DNI
+     */
     @Transactional
     public Agente guardar(Long id, AgenteAdminFormDto datos) {
         String correo = datos.getCorreo().trim().toLowerCase(Locale.ROOT);
@@ -107,8 +117,16 @@ public class AgenteService {
         if (correoEnUso) {
             throw new CorreoEnUsoException("Ya existe un agente con ese correo.");
         }
+        String dni = datos.getDni().trim();
+        boolean dniEnUso = id == null
+                ? repository.existsByDni(dni)
+                : repository.existsByDniAndIdNot(dni, id);
+        if (dniEnUso) {
+            throw new DniEnUsoException("Ya existe un agente con ese DNI.");
+        }
         Agente agente = id == null ? new Agente() : obtenerEntidad(id);
         agente.setNombre(datos.getNombre().trim());
+        agente.setDni(dni);
         agente.setCorreo(correo);
         agente.setCargo(datos.getCargo().trim());
         agente.setEspecialidad(datos.getEspecialidad().trim());

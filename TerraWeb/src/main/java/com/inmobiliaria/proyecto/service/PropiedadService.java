@@ -1,5 +1,6 @@
 package com.inmobiliaria.proyecto.service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -206,12 +207,27 @@ public class PropiedadService {
         return guardar(id, datos, imagenes, imagenesConservar);
     }
 
+    /**
+     * Saves a property, forcing terrain-only inapplicable characteristics to zero.
+     *
+     * @param id the property identifier to update, or {@code null} to create one
+     * @param datos the validated property form data
+     * @param imagenes the image URLs to add
+     * @param idsImagenesConservar the identifiers of existing images to retain
+     * @return the saved property
+     */
     @Transactional
     public Propiedad guardar(
             Long id,
             PropiedadAdminFormDto datos,
             List<String> imagenes,
             List<Long> idsImagenesConservar) {
+        boolean terreno = "TERRENO".equals(datos.getTipo());
+        if (!terreno && (datos.getHabitaciones() == null || datos.getHabitaciones() < 1
+                || datos.getBanos() == null || datos.getBanos() < 1)) {
+            throw new IllegalArgumentException(
+                    "Habitaciones y baños deben ser al menos 1 para inmuebles que no sean terrenos.");
+        }
         Propiedad propiedad = id == null ? new Propiedad() : obtenerEntidad(id);
         propiedad.setTitulo(datos.getTitulo().trim());
         propiedad.setPrecio(datos.getPrecio());
@@ -222,9 +238,9 @@ public class PropiedadService {
         propiedad.setDistrito(datos.getDistrito());
         propiedad.setCiudad(datos.getCiudad());
         propiedad.setDescripcion(datos.getDescripcion());
-        propiedad.setHabitaciones(datos.getHabitaciones());
-        propiedad.setBanos(datos.getBanos());
-        propiedad.setAreaConstruida(datos.getAreaConstruida());
+        propiedad.setHabitaciones(terreno ? Integer.valueOf(0) : datos.getHabitaciones());
+        propiedad.setBanos(terreno ? Integer.valueOf(0) : datos.getBanos());
+        propiedad.setAreaConstruida(terreno ? BigDecimal.ZERO : datos.getAreaConstruida());
         propiedad.setAreaTotal(datos.getAreaTotal());
         propiedad.setPublicada(datos.isPublicada());
         propiedad.setEstado(datos.getEstado());
@@ -232,7 +248,7 @@ public class PropiedadService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No se encontró el agente " + datos.getAgenteId())));
 
-        propiedad.setCocheras(datos.getCocheras());
+        propiedad.setCocheras(terreno ? Integer.valueOf(0) : datos.getCocheras());
 
         Set<Long> idsConservar = idsImagenesConservar == null
                 ? Set.of()

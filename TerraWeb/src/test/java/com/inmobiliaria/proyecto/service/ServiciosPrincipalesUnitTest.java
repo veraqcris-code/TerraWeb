@@ -16,6 +16,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.validation.Validation;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
@@ -138,6 +140,8 @@ class ServiciosPrincipalesUnitTest {
         datos.setTipo("CASA");
         datos.setModalidad("Venta");
         datos.setEstado("DISPONIBLE");
+        datos.setHabitaciones(2);
+        datos.setBanos(1);
         when(propiedadRepository.save(any(Propiedad.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         servicio.guardar(null, datos, List.of("/uploads/portada.png", "/uploads/sala.jpg"));
@@ -151,6 +155,79 @@ class ServiciosPrincipalesUnitTest {
         assertEquals("Portada", guardada.getImagenes().get(0).getEtiqueta());
         assertEquals("/uploads/sala.jpg", guardada.getImagenes().get(1).getUrl());
         assertEquals(guardada, guardada.getImagenes().get(0).getPropiedad());
+    }
+
+    @Test
+    void guardarTerrenoFuerzaACeroLasCaracteristicasNoAplicables() {
+        PropiedadAdminFormDto datos = new PropiedadAdminFormDto();
+        datos.setTitulo("Terreno amplio");
+        datos.setPrecio(new BigDecimal("450000"));
+        datos.setTipo("TERRENO");
+        datos.setModalidad("Venta");
+        datos.setEstado("DISPONIBLE");
+        datos.setHabitaciones(3);
+        datos.setBanos(2);
+        datos.setCocheras(1);
+        datos.setAreaConstruida(new BigDecimal("80"));
+        datos.setAreaTotal(new BigDecimal("300"));
+        when(propiedadRepository.save(any(Propiedad.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        PropiedadService servicio = new PropiedadService(
+                propiedadRepository, new PropiedadMapper(), agenteRepository);
+
+        servicio.guardar(null, datos, List.of());
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Propiedad.class);
+        verify(propiedadRepository).save(captor.capture());
+        Propiedad guardada = captor.getValue();
+        assertEquals(0, guardada.getHabitaciones());
+        assertEquals(0, guardada.getBanos());
+        assertEquals(0, guardada.getCocheras());
+        assertEquals(BigDecimal.ZERO, guardada.getAreaConstruida());
+        assertEquals(new BigDecimal("300"), guardada.getAreaTotal());
+    }
+
+    @Test
+    void guardarPropiedadRechazaHabitacionesResidencialesEnCero() {
+        PropiedadAdminFormDto datos = new PropiedadAdminFormDto();
+        datos.setTitulo("Casa pequeña");
+        datos.setPrecio(new BigDecimal("100"));
+        datos.setTipo("CASA");
+        datos.setModalidad("Venta");
+        datos.setEstado("DISPONIBLE");
+        datos.setHabitaciones(0);
+        datos.setBanos(1);
+        PropiedadService servicio = new PropiedadService(
+                propiedadRepository, new PropiedadMapper(), agenteRepository);
+
+        assertThrows(IllegalArgumentException.class, () -> servicio.guardar(null, datos, List.of()));
+        datos.setHabitaciones(1);
+        datos.setBanos(0);
+        assertThrows(IllegalArgumentException.class, () -> servicio.guardar(null, datos, List.of()));
+        verify(propiedadRepository, never()).save(any(Propiedad.class));
+    }
+
+    @Test
+    void reglasBeanValidationPermitenCeroEnCaracteristicasInclusoParaResidencias() {
+        var validatorFactory = Validation.buildDefaultValidatorFactory();
+        try {
+            var validator = validatorFactory.getValidator();
+            PropiedadAdminFormDto datos = new PropiedadAdminFormDto();
+            datos.setTitulo("Propiedad");
+            datos.setPrecio(new BigDecimal("100"));
+            datos.setTipo("CASA");
+            datos.setModalidad("Venta");
+            datos.setEstado("DISPONIBLE");
+            datos.setHabitaciones(0);
+            datos.setBanos(0);
+            datos.setCocheras(0);
+            datos.setAreaConstruida(BigDecimal.ZERO);
+            assertTrue(validator.validate(datos).isEmpty());
+
+            datos.setTipo("TERRENO");
+            assertTrue(validator.validate(datos).isEmpty());
+        } finally {
+            validatorFactory.close();
+        }
     }
 
     @Test
@@ -176,6 +253,8 @@ class ServiciosPrincipalesUnitTest {
         datos.setModalidad("Venta");
         datos.setTipo("CASA");
         datos.setEstado("DISPONIBLE");
+        datos.setHabitaciones(2);
+        datos.setBanos(1);
         when(propiedadRepository.findById(44L)).thenReturn(Optional.of(propiedad));
         when(propiedadRepository.save(propiedad)).thenReturn(propiedad);
 
@@ -206,6 +285,8 @@ class ServiciosPrincipalesUnitTest {
         datos.setModalidad("Venta");
         datos.setTipo("CASA");
         datos.setEstado("DISPONIBLE");
+        datos.setHabitaciones(2);
+        datos.setBanos(1);
         when(propiedadRepository.findById(45L)).thenReturn(Optional.of(propiedad));
 
         PropiedadService servicio = new PropiedadService(

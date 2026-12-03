@@ -78,6 +78,13 @@
                         <p class="mt-1 text-sm text-error" th:errors="*{nombre}"></p>
                     </div>
                     <div>
+                        <label class="mb-1.5 block text-sm font-medium" for="dni">DNI</label>
+                        <input class="w-full rounded-xl border border-white/10 bg-background px-4 py-3"
+                            id="dni" type="text" inputmode="numeric" required maxlength="8"
+                            pattern="[0-9]{8}" title="Ingresa un DNI de 8 dígitos" th:field="*{dni}">
+                        <p class="mt-1 text-sm text-error" th:errors="*{dni}"></p>
+                    </div>
+                    <div>
                         <label class="mb-1.5 block text-sm font-medium" for="correo">Correo electrónico</label>
                         <input class="w-full rounded-xl border border-white/10 bg-background px-4 py-3"
                             id="correo" type="email" required maxlength="180" th:field="*{correo}">

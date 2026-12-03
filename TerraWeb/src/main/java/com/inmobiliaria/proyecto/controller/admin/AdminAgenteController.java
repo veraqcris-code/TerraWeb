@@ -17,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.inmobiliaria.proyecto.dto.admin.AgenteAdminFormDto;
+import com.inmobiliaria.proyecto.exception.DniEnUsoException;
 import com.inmobiliaria.proyecto.exception.ImagenInvalidaException;
 import com.inmobiliaria.proyecto.models.Agente;
 import com.inmobiliaria.proyecto.service.AgenteService;
@@ -52,6 +53,7 @@ public class AdminAgenteController {
         Agente agente = agenteService.obtenerEntidad(id);
         AgenteAdminFormDto formulario = new AgenteAdminFormDto();
         formulario.setNombre(agente.getNombre());
+        formulario.setDni(agente.getDni() == null ? "" : agente.getDni());
         formulario.setCorreo(agente.getCorreo() == null ? "" : agente.getCorreo());
         formulario.setCargo(agente.getCargo());
         formulario.setEspecialidad(agente.getEspecialidad() == null
@@ -78,8 +80,9 @@ public class AdminAgenteController {
             model.addAttribute("formAction", "/admin/agentes");
             return "admin/agente-form";
         }
+        List<String> fotoGuardada;
         try {
-            List<String> fotoGuardada = imagenStorageService.guardar(
+            fotoGuardada = imagenStorageService.guardar(
                     foto == null ? List.of() : List.of(foto), 1);
             if (!fotoGuardada.isEmpty()) {
                 formulario.setFotoUrl(fotoGuardada.get(0));
@@ -89,7 +92,14 @@ public class AdminAgenteController {
             model.addAttribute("formAction", "/admin/agentes");
             return "admin/agente-form";
         }
-        agenteService.guardar(null, formulario);
+        try {
+            agenteService.guardar(null, formulario);
+        } catch (DniEnUsoException excepcion) {
+            imagenStorageService.eliminar(fotoGuardada);
+            resultado.rejectValue("dni", "dni.en.uso", excepcion.getMessage());
+            model.addAttribute("formAction", "/admin/agentes");
+            return "admin/agente-form";
+        }
         redirectAttributes.addFlashAttribute("mensaje", "Agente creado correctamente.");
         return "redirect:/admin/agentes";
     }
@@ -108,8 +118,9 @@ public class AdminAgenteController {
             return "admin/agente-form";
         }
         String fotoAnterior = agenteService.obtenerEntidad(id).getFotoUrl();
+        List<String> fotoGuardada;
         try {
-            List<String> fotoGuardada = imagenStorageService.guardar(
+            fotoGuardada = imagenStorageService.guardar(
                     foto == null ? List.of() : List.of(foto), 1);
             if (!fotoGuardada.isEmpty()) {
                 formulario.setFotoUrl(fotoGuardada.get(0));
@@ -120,7 +131,16 @@ public class AdminAgenteController {
             model.addAttribute("formAction", "/admin/agentes/" + id);
             return "admin/agente-form";
         }
-        agenteService.guardar(id, formulario);
+        try {
+            agenteService.guardar(id, formulario);
+        } catch (DniEnUsoException excepcion) {
+            imagenStorageService.eliminar(fotoGuardada);
+            formulario.setFotoUrl(fotoAnterior);
+            resultado.rejectValue("dni", "dni.en.uso", excepcion.getMessage());
+            model.addAttribute("agenteId", id);
+            model.addAttribute("formAction", "/admin/agentes/" + id);
+            return "admin/agente-form";
+        }
         if (foto != null && !foto.isEmpty()) {
             imagenStorageService.eliminar(
                     fotoAnterior == null ? List.of() : List.of(fotoAnterior));

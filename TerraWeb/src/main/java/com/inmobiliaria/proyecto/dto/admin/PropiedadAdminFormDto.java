@@ -3,12 +3,11 @@ package com.inmobiliaria.proyecto.dto.admin;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.AssertTrue;
 
 public class PropiedadAdminFormDto {
 
@@ -35,15 +34,15 @@ public class PropiedadAdminFormDto {
     private String ciudad;
     @Size(max = 5000)
     private String descripcion;
-    @PositiveOrZero
+    @Min(0)
     private Integer habitaciones;
-    @PositiveOrZero
+    @Min(0)
     private Integer banos;
-    @DecimalMin("0.01")
+    @DecimalMin("0.0")
     private BigDecimal areaConstruida;
     @DecimalMin("0.01")
     private BigDecimal areaTotal;
-    @PositiveOrZero
+    @Min(0)
     private Integer cocheras;
     private boolean publicada = true;
     @NotBlank
@@ -87,15 +86,4 @@ public class PropiedadAdminFormDto {
     public Long getAgenteId() { return agenteId; }
     public void setAgenteId(Long agenteId) { this.agenteId = agenteId; }
 
-    @AssertTrue(message = "Habitaciones, baños y cocheras deben ser al menos 1, salvo para terrenos")
-    public boolean isEspecificacionesValidas() {
-        return "TERRENO".equals(tipo)
-                || (especificacionValida(habitaciones)
-                        && especificacionValida(banos)
-                        && especificacionValida(cocheras));
-    }
-
-    private boolean especificacionValida(Integer valor) {
-        return valor == null || valor >= 1;
-    }
 }
