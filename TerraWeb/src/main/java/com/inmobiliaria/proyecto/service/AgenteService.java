@@ -19,6 +19,7 @@ import com.inmobiliaria.proyecto.models.Agente;
 import com.inmobiliaria.proyecto.mapper.PropiedadMapper;
 import com.inmobiliaria.proyecto.repository.AgenteRepository;
 import com.inmobiliaria.proyecto.repository.PropiedadRepository;
+import com.inmobiliaria.proyecto.repository.SolicitudVisitaRepository;
 
 @Service
 @Transactional(readOnly = true)
@@ -27,14 +28,17 @@ public class AgenteService {
     private final AgenteRepository repository;
     private final PropiedadMapper mapper;
     private final PropiedadRepository propiedadRepository;
+    private final SolicitudVisitaRepository solicitudVisitaRepository;
 
     public AgenteService(
             AgenteRepository repository,
             PropiedadMapper mapper,
-            PropiedadRepository propiedadRepository) {
+            PropiedadRepository propiedadRepository,
+            SolicitudVisitaRepository solicitudVisitaRepository) {
         this.repository = repository;
         this.mapper = mapper;
         this.propiedadRepository = propiedadRepository;
+        this.solicitudVisitaRepository = solicitudVisitaRepository;
     }
 
     public AgenteDto obtenerPorId(Long id) {
@@ -123,6 +127,7 @@ public class AgenteService {
         List<com.inmobiliaria.proyecto.models.Propiedad> propiedades = propiedadRepository.findByAgente_Id(id);
         propiedades.forEach(propiedad -> propiedad.setAgente(null));
         propiedadRepository.saveAll(propiedades);
+        solicitudVisitaRepository.desvincularAgente(id);
         repository.delete(agente);
     }
 

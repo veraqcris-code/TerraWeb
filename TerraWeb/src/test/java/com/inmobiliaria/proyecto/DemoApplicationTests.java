@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +44,8 @@ import com.inmobiliaria.proyecto.service.ImagenStorageService;
 @AutoConfigureMockMvc
 @SpringBootTest(properties = {
 		"app.admin.email=admin-test@terraweb.local",
-		"app.admin.password=admin123"
+		"app.admin.password=admin123",
+		"app.jwt.secret=terraweb-integration-test-secret-with-at-least-32-bytes"
 })
 class DemoApplicationTests {
 
@@ -84,6 +87,8 @@ class DemoApplicationTests {
 
 	@Test
 	void inicioCargaLaImagenDePruebaDesdeStaticImages() throws Exception {
+		eliminarFixturesImagenInicio();
+
 		Propiedad propiedad = new Propiedad();
 		propiedad.setTitulo("Residencia de prueba con imagen");
 		propiedad.setPrecio(new BigDecimal("1250000"));
@@ -129,6 +134,8 @@ class DemoApplicationTests {
 				.andExpect(status().isOk())
 				.andExpect(content().string(
 						org.hamcrest.Matchers.containsString("src=\"/uploads/portada-prueba.png\"")));
+
+		eliminarFixturesImagenInicio();
 	}
 
 	@Test
@@ -209,6 +216,31 @@ class DemoApplicationTests {
 						.param("password", "admin123"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(header().string("Location", "/admin"));
+	}
+
+	@Test
+	void loginJwtDaAccesoBearerAlApiYElLoginPorSesionSigueDisponible() throws Exception {
+		String cuerpo = """
+				{"correo":"admin-test@terraweb.local","password":"admin123"}
+				""";
+		var resultadoLogin = mockMvc.perform(post("/api/v1/auth/login")
+					.contentType(APPLICATION_JSON)
+					.content(cuerpo))
+			.andExpect(status().isOk())
+			.andExpect(MockMvcResultMatchers.jsonPath("$.tokenType").value("Bearer"))
+			.andExpect(MockMvcResultMatchers.jsonPath("$.rol").value("ADMIN"))
+			.andReturn();
+		Matcher tokenEnRespuesta = Pattern.compile("\"accessToken\":\"([^\"]+)\"")
+				.matcher(resultadoLogin.getResponse().getContentAsString());
+		org.junit.jupiter.api.Assertions.assertTrue(tokenEnRespuesta.find());
+		String token = tokenEnRespuesta.group(1);
+
+		mockMvc.perform(get("/api/v1/admin/solicitudes/conteos-estado")
+					.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/v1/admin/solicitudes/conteos-estado"))
+			.andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -648,7 +680,7 @@ class DemoApplicationTests {
 						.with(csrf())
 						.contentType(APPLICATION_JSON)
 						.content("{\"estado\":\"NEGOCIACION\"}"))
-				.andExpect(status().isOk());
+				.andExpect(status().isNoContent());
 		org.junit.jupiter.api.Assertions.assertEquals(
 				"NEGOCIACION", solicitudVisitaRepository.findById(solicitudId).orElseThrow().getEstado());
 
@@ -669,5 +701,15 @@ class DemoApplicationTests {
 				solicitudVisitaRepository.findById(solicitudId).orElseThrow().isArchivada());
 		org.junit.jupiter.api.Assertions.assertEquals(
 				"NUEVA", solicitudVisitaRepository.findById(solicitudId).orElseThrow().getEstado());
+	}
+
+	private void eliminarFixturesImagenInicio() {
+		propiedadRepository.findByTituloIn(List.of(
+					"Residencia de prueba con imagen",
+					"Residencia de prueba con imagen subida"))
+			.forEach(propiedad -> {
+				solicitudVisitaRepository.desvincularPropiedad(propiedad.getId());
+				propiedadRepository.delete(propiedad);
+			});
 	}
 }

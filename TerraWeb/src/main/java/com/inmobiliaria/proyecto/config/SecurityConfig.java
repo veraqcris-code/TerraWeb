@@ -10,15 +10,23 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+
+import com.inmobiliaria.proyecto.security.JwtAuthenticationFilter;
+import com.inmobiliaria.proyecto.security.JwtService;
 
 @Configuration
 public class SecurityConfig {
@@ -31,15 +39,26 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtService jwtService,
+            UserDetailsService userDetailsService) throws Exception {
         return http
                 .securityContext(securityContext -> securityContext
                         .securityContextRepository(securityContextRepository()))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        PathPatternRequestMatcher.withDefaults()
+                                .matcher(HttpMethod.POST, "/api/v1/auth/login"),
+                        request -> request.getRequestURI().startsWith(request.getContextPath() + "/api/v1/")
+                                && request.getHeader("Authorization") != null
+                                && request.getHeader("Authorization").regionMatches(
+                                        true, 0, "Bearer ", 0, "Bearer ".length())))
                 .sessionManagement(session -> session
                         .maximumSessions(-1)
                         .sessionRegistry(sessionRegistry()))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/login", "/registro", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers("/vistas.html/admin.html").denyAll()
                         .requestMatchers(HttpMethod.GET, "/", "/propiedades/**", "/api/v1/propiedades/**",
                                 "/api/v1/inmuebles/**",
@@ -57,16 +76,18 @@ public class SecurityConfig {
                         .requestMatchers("/mi-cuenta", "/mi-cuenta/**").hasRole("CLIENTE")
                         .anyRequest().permitAll())
                 .exceptionHandling(exceptions -> exceptions
-                        .defaultAuthenticationEntryPointFor((request, response, exception) -> {
-                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                            response.setContentType("application/json");
-                            response.setCharacterEncoding("UTF-8");
-                            try {
-                                response.getWriter().write(jsonError(Instant.now(), 401, "Se requiere iniciar sesión"));
-                            } catch (java.io.IOException e) {
-                                throw new RuntimeException(e);
+                        .authenticationEntryPoint((request, response, exception) -> {
+                            if (request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {
+                                response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                                response.setContentType("application/json");
+                                response.setCharacterEncoding("UTF-8");
+                                response.getWriter().write(
+                                        jsonError(Instant.now(), 401, "Se requiere iniciar sesión"));
+                            } else {
+                                new LoginUrlAuthenticationEntryPoint("/login")
+                                        .commence(request, response, exception);
                             }
-                        }, PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
+                        })
                         .accessDeniedHandler((request, response, exception) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());
                             response.setContentType("application/json");
@@ -87,7 +108,15 @@ public class SecurityConfig {
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout"))
                 .rememberMe(Customizer.withDefaults())
+                .addFilterBefore(
+                        new JwtAuthenticationFilter(jwtService, userDetailsService),
+                        UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 
     @Bean

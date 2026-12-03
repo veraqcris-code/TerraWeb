@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,6 +37,7 @@ import com.inmobiliaria.proyecto.dto.admin.PropiedadAdminOpcionDto;
 import com.inmobiliaria.proyecto.dto.propiedad.PropiedadDetalleDto;
 import com.inmobiliaria.proyecto.dto.admin.SolicitudEstadoAdminDto;
 import com.inmobiliaria.proyecto.dto.admin.SolicitudVisitaAdminDto;
+import com.inmobiliaria.proyecto.dto.admin.SolicitudVisitaEstadoConteoDto;
 import com.inmobiliaria.proyecto.dto.visita.SolicitudVisitaDto;
 import com.inmobiliaria.proyecto.models.Agente;
 import com.inmobiliaria.proyecto.models.Propiedad;
@@ -76,8 +78,16 @@ public class AdminPanelRestController {
     }
 
     @GetMapping("/solicitudes")
-    public List<SolicitudVisitaAdminDto> solicitudes() {
-        return solicitudVisitaService.listarTodas();
+    public List<SolicitudVisitaAdminDto> solicitudes(
+            @RequestParam(required = false) String estado,
+            @RequestParam(required = false) Boolean archivada,
+            @RequestParam(required = false) String filtro) {
+        return solicitudVisitaService.listarFiltradas(estado, archivada, filtro);
+    }
+
+    @GetMapping("/solicitudes/conteos-estado")
+    public List<SolicitudVisitaEstadoConteoDto> conteosSolicitudesPorEstado() {
+        return solicitudVisitaService.contarAgrupadasPorEstado();
     }
 
     @PostMapping("/solicitudes")

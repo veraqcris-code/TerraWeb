@@ -41,7 +41,7 @@
         } else if (field.type === "email" && value && !field.validity.valid) {
             message = "Ingresa un correo electrónico válido.";
         } else if (field.type === "tel" && value && !phonePattern.test(value)) {
-            message = "Ingresa un celular peruano válido: 9 dígitos, empezando en 9 (o con prefijo +51).";
+            message = "Ingresa un celular válido: 9 dígitos, empezando en 9 (o con prefijo +51).";
         } else if ((field.name === "documentoIdentidad" || field.id === "documentoIdentidad")
                 && value && !/^\d{8}$/.test(value)) {
             message = "El DNI debe contener exactamente 8 dígitos.";

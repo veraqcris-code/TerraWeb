@@ -133,26 +133,19 @@ public class PropiedadService {
             default -> ordenReciente;
         };
 
-        return repository.findAllByOrderByFechaPublicacionDesc().stream()
-                .filter(Propiedad::isPublicada)
-                .filter(propiedad -> esEstadoPublico(propiedad.getEstado()))
-                .filter(propiedad -> coincide(propiedad.getModalidad(), modalidad))
-                .filter(propiedad -> coincide(propiedad.getDistrito(), distrito))
-                .filter(propiedad -> coincideTipo(propiedad.getTipo(), tipo))
-                .filter(propiedad -> agenteId == null
-                        || (propiedad.getAgente() != null
-                                && Objects.equals(propiedad.getAgente().getId(), agenteId)))
-                .filter(propiedad -> habitacionesMinimas == null
-                        || (propiedad.getHabitaciones() != null
-                                && propiedad.getHabitaciones() >= habitacionesMinimas))
+        return repository.buscarCatalogoPublico(
+                        valorFiltro(modalidad),
+                        valorFiltro(distrito),
+                        valorFiltro(tipo),
+                        habitacionesMinimas != null && habitacionesMinimas > 0 ? habitacionesMinimas : null,
+                        agenteId)
+                .stream()
                 .sorted(comparador)
                 .toList();
     }
 
     public List<String> listarDistritosPublicos() {
-        return repository.findAllByOrderByFechaPublicacionDesc().stream()
-                .filter(Propiedad::isPublicada)
-                .filter(propiedad -> esEstadoPublico(propiedad.getEstado()))
+        return repository.buscarCatalogoPublico(null, null, null, null, null).stream()
                 .map(Propiedad::getDistrito)
                 .filter(Objects::nonNull)
                 .map(String::trim)
@@ -162,23 +155,8 @@ public class PropiedadService {
                 .toList();
     }
 
-    private boolean coincide(String valorPropiedad, String filtro) {
-        return filtro == null || filtro.isBlank()
-                || (valorPropiedad != null && valorPropiedad.trim().equalsIgnoreCase(filtro.trim()));
-    }
-
-    private boolean coincideTipo(String tipoPropiedad, String filtro) {
-        return filtro == null || filtro.isBlank()
-                || (tipoPropiedad != null && normalizarTipo(tipoPropiedad).equals(normalizarTipo(filtro)));
-    }
-
-    private String normalizarTipo(String tipo) {
-        return tipo.trim().replaceAll("[\\s_-]+", "").toUpperCase(Locale.ROOT);
-    }
-
-    private boolean esEstadoPublico(String estado) {
-        return "DISPONIBLE".equalsIgnoreCase(Objects.toString(estado, ""))
-                || "RESERVADA".equalsIgnoreCase(Objects.toString(estado, ""));
+    private String valorFiltro(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     public Propiedad obtenerEntidad(Long id) {

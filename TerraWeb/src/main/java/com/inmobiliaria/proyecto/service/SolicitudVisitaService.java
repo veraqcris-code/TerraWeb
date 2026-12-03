@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.inmobiliaria.proyecto.dto.visita.SolicitudVisitaDto;
 import com.inmobiliaria.proyecto.dto.visita.SolicitudVisitaRespuestaDto;
 import com.inmobiliaria.proyecto.dto.admin.SolicitudVisitaAdminDto;
+import com.inmobiliaria.proyecto.dto.admin.SolicitudVisitaEstadoConteoDto;
 import com.inmobiliaria.proyecto.exception.RecursoNoEncontradoException;
 import com.inmobiliaria.proyecto.models.Agente;
 import com.inmobiliaria.proyecto.models.Propiedad;
@@ -70,9 +71,21 @@ public class SolicitudVisitaService {
 
     @Transactional(readOnly = true)
     public List<SolicitudVisitaAdminDto> listarTodas() {
-        return solicitudRepository.findAllByOrderByFechaSolicitudDesc().stream()
+        return listarFiltradas(null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SolicitudVisitaAdminDto> listarFiltradas(String estado, Boolean archivada, String filtro) {
+        return solicitudRepository.buscarConFiltros(
+                        normalizarFiltro(estado), archivada, normalizarFiltro(filtro))
+                .stream()
                 .map(this::aDto)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SolicitudVisitaEstadoConteoDto> contarAgrupadasPorEstado() {
+        return solicitudRepository.contarAgrupadasPorEstado();
     }
 
     @Transactional(readOnly = true)
@@ -155,5 +168,9 @@ public class SolicitudVisitaService {
                         : solicitud.getEstado() == null ? "NUEVA" : solicitud.getEstado(),
                 agente == null ? null : agente.getId(),
                 agente == null ? null : agente.getNombre());
+    }
+
+    private String normalizarFiltro(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 }
